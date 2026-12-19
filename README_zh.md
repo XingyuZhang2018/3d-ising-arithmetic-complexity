@@ -37,8 +37,8 @@ $$\psi_{\mathrm{3D}}(y, 0) = \underbrace{\log 2 + 3\log\cosh K}_{\text{无回路
 | **Tier 0（原论文正文 Kummer 迹 + 直接截断求和）** | $\tilde{O}\!\left(7^{(2N+1)^3}\right) = \exp(\Theta(N^3))$ | $\Theta(\varepsilon^{-2})$ | $\exp(\Theta(\varepsilon^{-6}))$ |
 | **Tier 1（朴素有限壳层逐层 TM + 直接截断求和）** | $\tilde{O}\!\left(4^{N^2/9}\right) = \exp(\Theta(N^2))$ | $\Theta(\varepsilon^{-2})$ | $\exp(\Theta(\varepsilon^{-4}))$ |
 | **Tier 2（稠密螺旋原位蝶形 TM + 31-bit CRT）** | $\tilde{O}\!\left(2^{N^2/9}\right) = \exp\!\left(\frac{\ln 2}{9}N^2\right)$ | — | — |
-| **Tier 3 + Beta 奇异性加速（中等阶最快，$N \le 18$）** | $\tilde{O}\!\left(\binom{N^2/9}{N}\right) = \mathbf{\exp(O(N\log N))}$ | **$\Theta(\varepsilon^{-2/(2K+1)})$** *（无序相 $O(\log\varepsilon^{-1})$）* | **$\exp\!\left(\tilde{O}(\varepsilon^{-2/(2K+1)})\right)$** |
-| **Tier 4 + Beta 奇异性加速（渐近最优，$N \to \infty$）** | $\tilde{O}\!\left(\frac{(2\lambda_{\mathrm{3D}})^N}{48}\right) = \mathbf{\exp(O(N))}$ | **$\Theta(\varepsilon^{-2/(2K+1)})$** | **$\exp\!\left(O(\varepsilon^{-2/(2K+1)})\right)$** |
+| **Tier 3 + Beta 奇异性加速（中等阶最快，$N \le 18$）** | $\tilde{O}\!\left(\binom{N^2/9}{N}\right) = \exp(O(N\log N))$ | $\Theta(\varepsilon^{-2/(2K+1)})$ *（无序相 $O(\log\varepsilon^{-1})$）* | $\exp\!\left(\tilde{O}(\varepsilon^{-2/(2K+1)})\right)$ |
+| **Tier 4 + Beta 奇异性加速（渐近最优，$N \to \infty$）** | $\tilde{O}\!\left(\frac{(2\lambda_{\mathrm{3D}})^N}{48}\right) = \exp(O(N))$ | $\Theta(\varepsilon^{-2/(2K+1)})$ | $\exp\!\left(O(\varepsilon^{-2/(2K+1)})\right)$ |
 
 ---
 
@@ -53,7 +53,7 @@ $$\psi_{\mathrm{3D}}(y, 0) = \underbrace{\log 2 + 3\log\cosh K}_{\text{无回路
 * **多素数 31-bit 模运算 + 中国剩余定理（CRT）替代 $27N^2$-bit 大整数打包**：
   摒弃原论文附录 B 中 $y = 2^{9N}$ 造成的 $27N^2$-bit 大整数运算，改在 $\lceil(N\log_2 108 + 2)/30.9\rceil$ 个 31-bit 素数（$N=12$ 仅需 **3 个素数**）与 $3N$ 个标量求值点 $y_0 \in \mathbb{F}_p$ 上用紧凑 `int32` 数组做无锁多核并行（`numba.prange`），单线程内存占用降低 $3N$ 倍，再经模 Newton 插值与 CRT 逐比特精确还原 $\mathbb{Z}[y]$。
 * **稀疏受限汉明权重剪枝 — $\exp(O(N\log N))$（`Tier 3`）**：
-  利用螺旋波前严格不变量 $k = \operatorname{popcount}(\mathrm{mask}) \le s \le N$（结合 Gosper 组合枚举与首层动态自旋上限 `cur_max_s = min(N, z*M + i + 1)`），仅对 $k \le N$ 的有效掩码分配长度 $N-k+1$ 的切片，将最坏状态数从 $(N+1)2^{\lfloor N^2/9\rfloor} = \exp(\Theta(N^2))$ 严格压缩为：
+  利用螺旋波前严格不变量 $k = \mathrm{popcount}(\mathrm{mask}) \le s \le N$（结合 Gosper 组合枚举与首层动态自旋上限 `cur_max_s = min(N, z*M + i + 1)`），仅对 $k \le N$ 的有效掩码分配长度 $N-k+1$ 的切片，将最坏状态数从 $(N+1)2^{\lfloor N^2/9\rfloor} = \exp(\Theta(N^2))$ 严格压缩为：
 
 $$L_{\mathrm{sparse}}(M, N) = \sum_{k=0}^{\min(M, N)} \binom{M}{k}(N - k + 1) = \exp(N\ln N + O(N)).$$
 
@@ -94,14 +94,14 @@ $$\mu_{j,n} = \frac{j!}{(n+1)(n+2)\cdots(n+j)} 4^{-n}\binom{2n}{n}, \qquad S_j =
 虽然 $h \ne 0$ 时三维压强已被严格证明为微分超越函数，但**各向同性零磁场压强 $\psi_{\mathrm{3D}}(y, 0)$** 是否隐藏着未知的微分方程、模乘积结构或全局共形一致化封闭近似，依然是极具价值的探索方向。我们为此构建了五项实验数学探测模块：
 
 1. **零场（$t = 1$）投影跨度直算引擎（`compute_zero_field_low_temp_direct`）——`3.0 s` 精确算出 $y^{25}$**：
-   - 利用三维连通团簇在三个坐标平面投影的连通跨度下界，严格证明 $\operatorname{ord}_y L_A(1, y) \ge 2(r_1 + r_2 + r_3) - 3$。
+   - 利用三维连通团簇在三个坐标平面投影的连通跨度下界，严格证明 $\mathrm{ord}_y L_A(1, y) \ge 2(r_1 + r_2 + r_3) - 3$。
    - 直接固定 $t = 1$（零磁场）后，有限壳层所需盒子周长从原论文途径的 $a + b + c \le \lfloor(S_{\max}/3)^{3/2}\rfloor + 2$（$S_{\max}=25$ 时需 $24$）直接**折半**至 $M_{\mathrm{shell}} = \lfloor(S_{\max}+3)/2\rfloor = 14$，最大横截面面积 $ab$ 缩小约 **4 倍**，且完全消去 $t$ 多项式维度（内层蝶形仅含纯整数加减法、零乘除取模），仅需 **`3.0 s` 即从第一性原理精确算出 $[y^3 \dots y^{25}](\psi_{\mathrm{3D}} - 3K)$ 全部有理系数**（相当于 $\mathrm{Pal}_{24}$ 的低温深度）。
 2. **Gauss–Witt 模形式风格 Euler 无穷乘积整数谱（`compute_euler_product_exponents`）**：
    - 严格证明并在 $y^3 \dots y^{25}$ 上验证：自由能展开中的所有分数分母（如 $-7/2, 313/3, -9847/4, 346966/5, -17588511087/8$）在 Euler 乘积分解下**100% 精确消去为纯整数指数**：
 
 $$\exp\big(\psi_{\mathrm{3D}}(y, 0) - 3K\big) = \prod_{k=3}^{\infty} (1 - y^k)^{-c_k}, \qquad c_k \in \mathbb{Z}$$
 
-   - 发现 **严格奇偶交替律**：对 $5 \le k \le 25$ 所有阶数恒有 $\operatorname{sgn}(c_k) = (-1)^{k-1}$（$c_3=+1, c_5=+3, c_6=-4, c_7=+15, \dots, c_{25}=+7110521070$），且 $|c_k| \sim C k^{-1} |y_-|^{-k}$ 的增长率直接定位出复 $y$ 平面上比物理相变点 $y_c = 0.41205$ 更靠近原点的**非物理负轴/复奇点 $|y_-| \approx 0.296$**（图 B）。
+   - 发现 **严格奇偶交替律**：对 $5 \le k \le 25$ 所有阶数恒有 $\mathrm{sgn}(c_k) = (-1)^{k-1}$（$c_3=+1, c_5=+3, c_6=-4, c_7=+15, \dots, c_{25}=+7110521070$），且 $|c_k| \sim C k^{-1} |y_-|^{-k}$ 的增长率直接定位出复 $y$ 平面上比物理相变点 $y_c = 0.41205$ 更靠近原点的**非物理负轴/复奇点 $|y_-| \approx 0.296$**（图 B）。
 3. **精确模域 D-finite 线性与 D-algebraic 非线性微分方程零空间扫描（`search_linear_ode_nullspace` / `search_nonlinear_dalgebraic_nullspace`）**：
    - 在 61 位梅森素数域 $\mathbb{F}_{2^{61}-1}$ 上配合高阶留出集（holdout）外推检验：搜索器自动锁定二维 Onsager 零场级数的精确 3 阶超定 Fuchsian 微分方程（63 个方程上零空间维数稳定为 1），而在三维 25 阶低温级数与 16 阶高温级数可检验的全部 $(r, d)$ 网格上，所有线性及二次非线性（Riccati / Chazy 型）候选矩阵**全部保持满列秩（零超定解）**。
 4. **PSLQ 封闭临界常数与有理临界指数审计（`audit_closed_form_conjectures`）**：

@@ -37,8 +37,8 @@ This project attacks **both** bottlenecks simultaneously, achieving asymptotic r
 | **Tier 0 (Main-Text Kummer Trace + Raw Partial Sum)** | $\tilde{O}\!\left(7^{(2N+1)^3}\right) = \exp(\Theta(N^3))$ | $\Theta(\varepsilon^{-2})$ | $\exp(\Theta(\varepsilon^{-6}))$ |
 | **Tier 1 (Naive Layer Finite-Shell TM + Raw Partial Sum)** | $\tilde{O}\!\left(4^{N^2/9}\right) = \exp(\Theta(N^2))$ | $\Theta(\varepsilon^{-2})$ | $\exp(\Theta(\varepsilon^{-4}))$ |
 | **Tier 2 (Dense Helical Butterfly TM + 31-bit CRT)** | $\tilde{O}\!\left(2^{N^2/9}\right) = \exp\!\left(\frac{\ln 2}{9}N^2\right)$ | — | — |
-| **Tier 3 + Beta Acceleration (Practical Fastest, $N \le 18$)** | $\tilde{O}\!\left(\binom{N^2/9}{N}\right) = \mathbf{\exp(O(N \log N))}$ | **$\Theta(\varepsilon^{-2/(2K+1)})$** *(Disordered: $O(\log\varepsilon^{-1})$)* | **$\exp\!\left(\tilde{O}(\varepsilon^{-2/(2K+1)})\right)$** |
-| **Tier 4 + Beta Acceleration (Asymptotic Optimal, $N \to \infty$)** | $\tilde{O}\!\left(\frac{(2\lambda_{\mathrm{3D}})^N}{48}\right) = \mathbf{\exp(O(N))}$ | **$\Theta(\varepsilon^{-2/(2K+1)})$** | **$\exp\!\left(O(\varepsilon^{-2/(2K+1)})\right)$** |
+| **Tier 3 + Beta Acceleration (Practical Fastest, $N \le 18$)** | $\tilde{O}\!\left(\binom{N^2/9}{N}\right) = \exp(O(N \log N))$ | $\Theta(\varepsilon^{-2/(2K+1)})$ *(Disordered: $O(\log\varepsilon^{-1})$)* | $\exp\!\left(\tilde{O}(\varepsilon^{-2/(2K+1)})\right)$ |
+| **Tier 4 + Beta Acceleration (Asymptotic Optimal, $N \to \infty$)** | $\tilde{O}\!\left(\frac{(2\lambda_{\mathrm{3D}})^N}{48}\right) = \exp(O(N))$ | $\Theta(\varepsilon^{-2/(2K+1)})$ | $\exp\!\left(O(\varepsilon^{-2/(2K+1)})\right)$ |
 
 ---
 
@@ -53,7 +53,7 @@ This project attacks **both** bottlenecks simultaneously, achieving asymptotic r
 * **Multi-Prime 31-bit Modular CRT vs. $27N^2$-bit Kronecker Bignums**:
   Replacing Kronecker substitution $y = 2^{9N}$ (which forces $27N^2$-bit arbitrary-precision arithmetic at every DP step) with lock-free `numba.prange` evaluation at scalar field points $y_0 \in \mathbb{F}_{p_r}$ across $\lceil(N\log_2 108 + 2)/30.9\rceil$ 31-bit primes (only **3 primes** at $N = 12$) using `int32` DP buffers reduces per-thread working memory by $3N\times$ while preserving exact $\mathbb{Z}[y]$ reconstruction via modular Newton interpolation and the Chinese Remainder Theorem (CRT).
 * **Sparse Bounded-Hamming-Weight Frontier Pruning — $\exp(O(N \log N))$ (`Tier 3`)**:
-  Every occupied bit on the helical frontier is already counted in the accumulated minus-spin budget $s \le N$, enforcing the exact invariant $k = \operatorname{popcount}(\mathrm{mask}) \le s \le N$. Allocating contiguous slices of length $N - k + 1$ only for masks with $k \le N$ (generated directly via Gosper's hack) plus dynamic early-layer spin caps `cur_max_s = min(N, z*M + i + 1)` reduces the worst-case state count from $(N+1)2^{\lfloor N^2/9\rfloor} = \exp(\Theta(N^2))$ to:
+  Every occupied bit on the helical frontier is already counted in the accumulated minus-spin budget $s \le N$, enforcing the exact invariant $k = \mathrm{popcount}(\mathrm{mask}) \le s \le N$. Allocating contiguous slices of length $N - k + 1$ only for masks with $k \le N$ (generated directly via Gosper's hack) plus dynamic early-layer spin caps `cur_max_s = min(N, z*M + i + 1)` reduces the worst-case state count from $(N+1)2^{\lfloor N^2/9\rfloor} = \exp(\Theta(N^2))$ to:
 
 $$L_{\mathrm{sparse}}(M, N) = \sum_{k=0}^{\min(M, N)} \binom{M}{k}(N - k + 1) = \exp(N \ln N + O(N)).$$
 
@@ -94,21 +94,21 @@ $$\mu_{j,n} = \frac{j!}{(n+1)(n+2)\cdots(n+j)} 4^{-n}\binom{2n}{n}, \qquad S_j =
 While $\psi_{\mathrm{3D}}(y, h)$ is proven differentially transcendental in $h \ne 0$, whether the **isotropic zero-field pressure** $\psi_{\mathrm{3D}}(y, 0)$ admits a hidden closed-form, modular, or D-finite/D-algebraic representation remains open. We provide an experimental mathematics laboratory probing five structural directions:
 
 1. **Direct $t = 1$ Projection-Span Engine (`compute_zero_field_low_temp_direct`) — Exact $y^{25}$ Series in `3.0 s`**:
-   - By bounding coordinate-plane projections of any connected 3D spin cluster $A$ spanning an $r_1 \times r_2 \times r_3$ box, we prove $\operatorname{ord}_y L_A(1, y) \ge 2(r_1 + r_2 + r_3) - 3$.
+   - By bounding coordinate-plane projections of any connected 3D spin cluster $A$ spanning an $r_1 \times r_2 \times r_3$ box, we prove $\mathrm{ord}_y L_A(1, y) \ge 2(r_1 + r_2 + r_3) - 3$.
    - Specializing directly to $h = 0$ ($t = 1$) halves the required finite-shell perimeter from $a + b + c \le \lfloor(S_{\max}/3)^{3/2}\rfloor + 2$ ($= 24$ at $S_{\max} = 25$) down to $M_{\mathrm{shell}} = \lfloor(S_{\max} + 3)/2\rfloor$ ($= 14$ at $S_{\max} = 25$), cutting cross-section area $ab$ by $\sim 4\times$ and eliminating the $t$-polynomial axis altogether (with a division-free addition-only inner butterfly). Computes all exact rational coefficients $[y^3 \dots y^{25}](\psi_{\mathrm{3D}} - 3K)$ in **`3.0 s`**.
 2. **Gauss–Witt Modular Euler $q$-Product Spectrum (`compute_euler_product_exponents`)**:
    - Proves and verifies through $y^{25}$ that all fractional denominators in $\psi_{\mathrm{3D}}(y, 0) - 3K$ vanish identically under plethystic / Euler factoring:
 
 $$\exp\big(\psi_{\mathrm{3D}}(y, 0) - 3K\big) = \prod_{k=3}^{\infty} (1 - y^k)^{-c_k}, \qquad c_k \in \mathbb{Z}$$
 
-   - Uncovers **strict parity alternation** $\operatorname{sgn}(c_k) = (-1)^{k-1}$ for every $5 \le k \le 25$ ($c_3 = +1, c_5 = +3, c_6 = -4, c_7 = +15, \dots, c_{24} = -2198562644, c_{25} = +7110521070$) with exponential growth $|c_k| \sim C k^{-1} |y_-|^{-k}$ governed by a non-physical negative/complex singularity at $|y_-| \approx 0.296 < y_c = 0.41205$.
+   - Uncovers **strict parity alternation** $\mathrm{sgn}(c_k) = (-1)^{k-1}$ for every $5 \le k \le 25$ ($c_3 = +1, c_5 = +3, c_6 = -4, c_7 = +15, \dots, c_{24} = -2198562644, c_{25} = +7110521070$) with exponential growth $|c_k| \sim C k^{-1} |y_-|^{-k}$ governed by a non-physical negative/complex singularity at $|y_-| \approx 0.296 < y_c = 0.41205$.
 3. **Exact Modular D-Finite & Nonlinear D-Algebraic ODE Nullspace Scans (`search_linear_ode_nullspace`, `search_nonlinear_dalgebraic_nullspace`)**:
    - Over $\mathbb{F}_{2^{61}-1}$ with out-of-sample holdout validation, our ODE hunter automatically rediscovers the exact overdetermined 3rd-order Fuchsian ODE of 2D Onsager's zero-field series (`nullity = 1` across 63 equations), while confirming **zero** overdetermined linear or quadratic nonlinear (Riccati/Chazy-type) differential relations in the 25-term 3D low-$T$ and 16-term 3D high-$T$ series (every candidate matrix maintains full column rank).
 4. **PSLQ Closed-Form & Rational-Exponent Audit (`audit_closed_form_conjectures`)**:
    - Audits historical closed-form $K_c$ proposals (ruled out at $> 9.5 \times 10^4 \sigma$) and shows that **every rational candidate $\alpha = p/q$ with denominator $q < 200$** (the best being $12/109$) is already excluded at **$> 13.3\sigma$** by the conformal bootstrap bound $\alpha = 0.11008708(35)$—strongly obstructing classical algebraic-period / Picard–Fuchs integral representations.
 5. **Global Euler-Conformal + Wegner-Darboux Closed-Form Surrogate (`GlobalZeroFieldSurrogate`)**:
    - Applying the Euler conformal map $\tilde{w} = \frac{2y}{y + y_c} \in (0, 1]$ banishes the unphysical low-$T$ singularity $y_- \approx -0.296$ out to $\tilde{w} \approx -6.4$, converting the wildly diverging alternating $y$-series at $T_c$ into a **strictly positive, monotonically decaying power-law series** ($\propto k^{-(3-\alpha)}$; Panel A).
-   - Combining exact $v^0 \dots v^{32}$ high-$T$ matching, exact $y^0 \dots y^{23}$ low-$T$ droplet matching, Wegner confluent singularities $(1 - z)^{2-\alpha} + \kappa (1 - z)^{2-\alpha+\Delta}$, universal amplitude ratio $A_+/A_- = 0.5365$, and exact $C^1$ continuity across $K_c$ yields a single compact closed-form analytical surrogate agreeing with full `[11/11]` & `[7/7]` Padé continuations to **`0.0000%`–`0.47%` across the entire temperature axis $T^* \in [1.6, 8.0]$** (Panel C).
+   - Combining exact $v^0 \dots v^{32}$ high-$T$ matching, exact $y^0 \dots y^{23}$ low-$T$ droplet matching, Wegner confluent singularities $(1 - z)^{2-\alpha} + \kappa (1 - z)^{2-\alpha+\Delta}$, universal amplitude ratio $A_+/A_- = 0.5365$, and exact $C^1$ continuity across $K_c$ yields a single compact closed-form analytical surrogate agreeing with full `[11/11]` & `[7/7]` Padé continuations to **`0.0000%`–`0.47%`** across the entire temperature axis $T^* \in [1.6, 8.0]$ (Panel C).
 
 ---
 
