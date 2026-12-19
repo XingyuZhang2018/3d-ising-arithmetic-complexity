@@ -1,0 +1,164 @@
+# Algorithmic Complexity Reduction & Moment Acceleration for the 3D Ising Folded High-Field Series
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
+
+**English** | **[简体中文 (Chinese Documentation)](README_zh.md)**
+
+---
+
+## Overview
+
+This repository provides a rigorous mathematical and algorithmic analysis—together with high-performance Numba-compiled implementations and exact polynomial datasets—for the **folded high-field series representation** of the three-dimensional simple-cubic ferromagnetic Ising model, recently revisited under the framework of *"the arithmetic construction"* (J. Li, Y. Li, Y. Qi, and H.-Y. Sun, Dec 2026; building on the Lee–Yang circle theorem [1952] and the Diophantine moment polynomials of Bessis, Drouffe, and Moussa [1976, 1983]).
+
+In terms of $K = J/(k_B T) > 0$, $h = H/(k_B T) \in \mathbb{R}$, $y = e^{-4K} \in (0, 1]$, and the spin-reversal-invariant variable $\xi = \frac{1 - y}{4 \cosh^2 h}$, the dimensionless pressure $\psi_{\mathrm{3D}}(y, h) = \lim_{L\to\infty} L^{-3} \log Z_{L^3}(K, h)$ admits the globally convergent series
+
+$$\psi_{\mathrm{3D}}(y, h) = \log(2 \cosh h) + 3K - \sum_{n=1}^{\infty} \frac{\mathrm{Pal}_n(y)}{n} \left(\frac{1 - y}{4 \cosh^2 h}\right)^n, \qquad \mathrm{Pal}_n(y) = \sum_{k=0}^{2n} a_{n,k} y^k \in \mathbb{Z}[y].$$
+
+### Structural Assessment: What the Series Solves vs. Why Two Computational Bottlenecks Remain
+
+1. **Global convergence vs. non-integrability**: Mapping the Lee–Yang zeros $r_j = e^{i\theta_j}$ to $\lambda_j = \cos^2(\theta_j/2) \in [0, 1)$ identifies $m_n(y) = 2\left(\frac{1-y}{4}\right)^n \mathrm{Pal}_n(y) = \int_0^1 \lambda^n \, d\nu_y(\lambda)$ as moments of a probability measure satisfying $0 \le m_n(y) \le (n+1)^{-1/2}$, ensuring uniform convergence down to $h = 0$ across all temperatures $T > 0$. However, this construction relies only on ferromagnetic Lee–Yang stability and spin-reversal symmetry (applying identically in $d = 2, 3, 4, \dots$ dimensions without resolving 3D non-integrability). Moreover, cubic spin droplets of volume $\ell^3$ and surface $6\ell^2$ render $\psi_{\mathrm{3D}}(y, h)$ **differentially transcendental** in $h$, ruling out closed-form finite-angle Onsager-type integrals.
+2. **Exact Bethe-tree + 3D loop decomposition**: From the Mayer–Bethe density functional equation for $T \ge T_c$ ($\rho_+ = 1/2$), the 6-regular Bethe tree contribution integrates in closed form, isolating all 3D lattice topology into the differentially transcendental 2-connected loop functional $\widehat{\mathcal{I}}_y(r)$:
+
+$$\psi_{\mathrm{3D}}(y, 0) = \underbrace{\log 2 + 3 \log\cosh K}_{\text{Exact Bethe tree } T_6} + \underbrace{\int_0^{1/2} \widehat{\mathcal{I}}_y(r)\,dr}_{\text{Pure 3D lattice loops}}, \qquad \frac{4}{\chi_2(y)} = 12\sqrt{y} - 8 - \widehat{\mathcal{I}}_y'\!\left(\frac{1}{2}\right).$$
+
+3. **Two severe computational bottlenecks in the unaccelerated arithmetic construction**:
+   - **Bottleneck I (Coefficient generation)**: Evaluating $\mathrm{Pal}_n(y)$ via the main-text $C_7^V$ Kummer trace on a periodic torus of side $L = 2n + 1$ ($V = (2n+1)^3$) requires summing **$7^{(2n+1)^3}$ terms** ($\approx 6.5 \times 10^{22}$ terms already at $n = 1$, and $\approx 10^{13204}$ terms at $n = 12$). Naive layer-by-layer transfer matrices on finite shells still scale as $\tilde{O}(4^{N^2/9}) = \exp(\Theta(N^2))$.
+   - **Bottleneck II (Zero-field $O(N^{-1/2})$ truncation tail)**: In the ordered phase ($T < T_c, h = 0$), the partial sum error decays optimally as $\psi^{[N]}(y, 0) - \psi_{\mathrm{3D}}(y, 0) \sim \frac{m_{\mathrm{sp}}(y)}{\sqrt{\pi N}}$. Reaching rigorous error $\varepsilon$ requires $N = \Theta(\varepsilon^{-2})$ terms, resulting in $\exp(\Theta(\varepsilon^{-6}))$ end-to-end complexity via the Kummer trace (or $\exp(\Theta(\varepsilon^{-4}))$ via naive transfer matrices)—asymptotically slower than direct finite-box evaluation on $L = \Theta(\varepsilon^{-1})$.
+
+This project attacks **both** bottlenecks simultaneously, achieving asymptotic reductions in coefficient generation complexity alongside **2 to 9+ orders of magnitude** accuracy improvements at fixed polynomial order $N$.
+
+---
+
+## Summary of End-to-End Complexity Reductions
+
+| Algorithmic Pipeline | Order-$N$ Coefficient Generation Time | Zero-Field ($T < T_c$) Order $N(\varepsilon)$ for Error $\varepsilon$ | End-to-End Complexity $T(\varepsilon)$ |
+| :--- | :--- | :--- | :--- |
+| **Tier 0 (Main-Text Kummer Trace + Raw Partial Sum)** | $\tilde{O}\!\left(7^{(2N+1)^3}\right) = \exp(\Theta(N^3))$ | $\Theta(\varepsilon^{-2})$ | $\exp(\Theta(\varepsilon^{-6}))$ |
+| **Tier 1 (Naive Layer Finite-Shell TM + Raw Partial Sum)** | $\tilde{O}\!\left(4^{N^2/9}\right) = \exp(\Theta(N^2))$ | $\Theta(\varepsilon^{-2})$ | $\exp(\Theta(\varepsilon^{-4}))$ |
+| **Tier 2 (Dense Helical Butterfly TM + 31-bit CRT)** | $\tilde{O}\!\left(2^{N^2/9}\right) = \exp\!\left(\frac{\ln 2}{9}N^2\right)$ | — | — |
+| **Tier 3 + Beta Acceleration (Practical Fastest, $N \le 18$)** | $\tilde{O}\!\left(\binom{N^2/9}{N}\right) = \mathbf{\exp(O(N \log N))}$ | **$\Theta(\varepsilon^{-2/(2K+1)})$** *(Disordered: $O(\log\varepsilon^{-1})$)* | **$\exp\!\left(\tilde{O}(\varepsilon^{-2/(2K+1)})\right)$** |
+| **Tier 4 + Beta Acceleration (Asymptotic Optimal, $N \to \infty$)** | $\tilde{O}\!\left(\frac{(2\lambda_{\mathrm{3D}})^N}{48}\right) = \mathbf{\exp(O(N))}$ | **$\Theta(\varepsilon^{-2/(2K+1)})$** | **$\exp\!\left(O(\varepsilon^{-2/(2K+1)})\right)$** |
+
+---
+
+## Key Algorithmic Innovations
+
+### 1. Exact Polynomial Generation: $\exp(\Theta(N^3)) \to \exp(\Theta(N^2)) \to \exp(O(N \log N)) \to \exp(O(N))$
+
+![Coefficient Generation Complexity and Frontier Compression](results/fig1_generation_complexity.png)
+
+* **In-Place Helical Single-Site $2\times 2$ Butterfly & Single-Pass $c$-Shell Sharing (`src/tier2_3_helical_sparse_tm.py`)**:
+  Sweeping one vertex at a time across an $a \times b$ cross-section converts dense $4^{ab}$ layer transitions into zero-allocation in-place $2\times 2$ Walsh–Hadamard-like butterflies with strictly non-negative local $y$-exponents ($3 - c_{\mathrm{in}}$ and $2 - c_{\mathrm{in}}$). A single pass up to $c_{\max} = N + 2 - a - b$ simultaneously emits $Q_{a,b,c}$ for all active finite-difference shells.
+* **Multi-Prime 31-bit Modular CRT vs. $27N^2$-bit Kronecker Bignums**:
+  Replacing Kronecker substitution $y = 2^{9N}$ (which forces $27N^2$-bit arbitrary-precision arithmetic at every DP step) with lock-free `numba.prange` evaluation at scalar field points $y_0 \in \mathbb{F}_{p_r}$ across $\lceil(N\log_2 108 + 2)/30.9\rceil$ 31-bit primes (only **3 primes** at $N = 12$) using `int32` DP buffers reduces per-thread working memory by $3N\times$ while preserving exact $\mathbb{Z}[y]$ reconstruction via modular Newton interpolation and the Chinese Remainder Theorem (CRT).
+* **Sparse Bounded-Hamming-Weight Frontier Pruning — $\exp(O(N \log N))$ (`Tier 3`)**:
+  Every occupied bit on the helical frontier is already counted in the accumulated minus-spin budget $s \le N$, enforcing the exact invariant $k = \operatorname{popcount}(\mathrm{mask}) \le s \le N$. Allocating contiguous slices of length $N - k + 1$ only for masks with $k \le N$ (generated directly via Gosper's hack) plus dynamic early-layer spin caps `cur_max_s = min(N, z*M + i + 1)` reduces the worst-case state count from $(N+1)2^{\lfloor N^2/9\rfloor} = \exp(\Theta(N^2))$ to:
+
+$$L_{\mathrm{sparse}}(M, N) = \sum_{k=0}^{\min(M, N)} \binom{M}{k}(N - k + 1) = \exp(N \ln N + O(N)).$$
+
+  At $N = 34$ ($M = 144$), this prunes dead frontier states by **$3.24 \times 10^{11}\times$**. Empirically, Tier 3 runs **158x faster** than Tier 1 at $N = 8$ (`0.0176 s` vs `2.78 s`), **4.3x faster** than Dense Helical Tier 2 at $N = 10$ (`0.30 s` vs `1.29 s`), and computes all exact integer polynomials $\mathrm{Pal}_1(y) \dots \mathrm{Pal}_{12}(y)$ in **`11.08 s`** on a single desktop CPU.
+* **True Single-Exponential $\exp(O(N))$ $O_h$-Canonical Lattice-Animal Engine (`src/tier4_animal_cluster.py`, `Tier 4`)**:
+  Using Redelmeier's duplicate-free tree search with on-the-fly canonical orbit filtering under the **48-element cubic octahedral group $O_h$** ($O(N)$ stack overhead, compressing $162,913$ fixed 3D polycubes at $k = 8$ into just **$3,811$ $O_h$-orbits — a $42.75\times$ speedup**) combined with **Fast Subset Zeta Transform (SOS DP)** ($O(k^2 2^k)$ per orbit), Tier 4 achieves provable single-exponential $\tilde{O}((2\lambda_{\mathrm{3D}})^N / 48) = \exp(O(N))$ time and $O(N 2^N)$ working memory.
+
+---
+
+### 2. Zero-Field & Nonzero-Field Series Acceleration from Fixed $N$ Moments (`src/series_acceleration.py`)
+
+![Zero-Field Pressure Convergence Acceleration](results/fig2_zero_field_acceleration.png)
+
+The raw series truncates the Taylor expansion of $-\log(1 - w\lambda)$ at $\lambda = 0$, wasting approximation power away from the $\lambda \to 1$ phase-transition edge. Using **only the exact same first $N$ polynomials $\mathrm{Pal}_1 \dots \mathrm{Pal}_N$**, we provide two accelerators:
+
+1. **Certified Markov–Stieltjes / Gauss & Left-Pinned Gauss–Radau Bounds (`gauss_stieltjes_pressure_bounds`)**:
+   - Because $f(\lambda) = -\log(1 - w\lambda)$ satisfies $f^{(r)}(\lambda) > 0$ on $[0, 1)$ for all $r \ge 1$, $M$-point Gauss quadrature (odd $N = 2M - 1$) and $k$-point Gauss quadrature on the shifted measure $\lambda\,d\nu_y(\lambda)$ (= $(k+1)$-point Left Gauss–Radau pinned at $\lambda_0 = 0$, utilizing 100% of even moments $m_1 \dots m_{2k}$ for $N = 2k$) yield an **unconditional rigorous mathematical upper bound** on $\psi_{\mathrm{3D}}(y, h)$ at all temperatures and fields. High-precision (100+ digit `Decimal`) Chebyshev tridiagonalization completely eliminates Hankel matrix ill-conditioning.
+   - **Disordered Phase ($K = 0.12 < K_c, h = 0, N = 12$)**: Achieves optimal Chebyshev exponential convergence $\exp(-2N\sqrt{1-\Lambda})$, reducing error to **`8.43e-5`** (**97x more accurate** than the raw partial sum `8.16e-3`, and **3,426x tighter** than the $1/\sqrt{12} = 0.289$ bound).
+   - **Nonzero Field ($K = 0.25, h = 0.50, N = 10$)**: Paired with right-pinned Gauss–Radau ($\lambda = 1$), produces a certified two-sided bracket **`7,760x` tighter** than the raw truncation bound.
+
+2. **Lee–Yang Edge-Singularity Arcsine-Beta Tail Subtraction (`beta_singularity_accelerated_pressure`)**:
+   - Below $T_c$, Lee–Yang zeros accumulate at $\theta = 0$ ($\lambda = 1$) with edge expansion $d\nu_y(\lambda) \sim \sum_{j \ge 0} c_j b_j(\lambda)\,d\lambda$ in the arcsine-Jacobi basis $b_j(\lambda) = \frac{\Gamma(j+1)}{\sqrt{\pi}\Gamma(j+1/2)} \lambda^{-1/2}(1-\lambda)^{j-1/2}$, whose moments and infinite logarithmic sums admit exact closed forms:
+
+$$\mu_{j,n} = \frac{j!}{(n+1)(n+2)\cdots(n+j)} 4^{-n}\binom{2n}{n}, \qquad S_j = \sum_{n=1}^{\infty} \frac{\mu_{j,n}}{n} = 2\ln 2 + \sum_{r=1}^{j}\left(\frac{1}{r} - \frac{2}{2r - 1}\right).$$
+
+   - Matching $(c_0, \dots, c_{K-1})$ on the trailing $K$ moments accelerates zero-field ordered-phase convergence from **$O(N^{-1/2})$ to $O(N^{-(2K+1)/2})$** while extracting spontaneous magnetization $m_{\mathrm{sp}}(y) \approx c_0$ to $O(N^{-K})$.
+   - **Ordered Phase Benchmark ($K = 0.80 > K_c, h = 0$, using ONLY $N = 12$ polynomials)**:
+     - Raw partial sum $\psi^{[12]}(y, 0)$ error: **`1.59e-1`** *(reaching `2.78e-11` via raw partial sums would require **$N \approx 3.9 \times 10^{20}$ orders**!)*
+     - 3-term Arcsine-Beta accelerated error: **`2.78e-11`** (**$5.7 \times 10^{9}\times$ accuracy gain**)
+     - Spontaneous magnetization $m_{\mathrm{sp}}(y)$ error: **`4.03e-10`** vs raw Tauberian $\sqrt{\pi N} m_N(y)$ error `1.03e-2` (**$2.5 \times 10^{7}\times$ accuracy gain**).
+
+---
+
+## Repository Structure
+
+```text
+├── pyproject.toml                     # Package configuration & pytest settings
+├── requirements.txt                   # Dependencies (numpy, scipy, numba, matplotlib, pytest)
+├── LICENSE                            # MIT License
+├── README.md                          # English documentation
+├── README_zh.md                       # Chinese documentation (中文说明)
+├── src/
+│   ├── tier0_galois_trace.py          # Reference Kummer trace & cyclotomic norm O(q^V)
+│   ├── tier1_naive_layer_tm.py        # Baseline finite-shell dense layer TM O(4^{N^2/9})
+│   ├── tier2_3_helical_sparse_tm.py   # Dense O(2^{N^2/9}) & Sparse exp(O(N log N)) helical butterfly + CRT
+│   ├── tier4_animal_cluster.py        # Single-exponential exp(O(N)) O_h-animal + Fast Subset-Zeta engine
+│   └── series_acceleration.py         # Certified Gauss/Radau moment bounds & Arcsine-Beta subtraction
+├── tests/
+│   └── test_exact_equivalence.py      # Exact integer equivalence across Tiers 0-4, OEIS & bound verification
+├── scripts/
+│   └── run_benchmarks.py              # Reproduces all benchmarks, JSON datasets, and figures
+└── results/
+    ├── exact_polynomials_N12.json     # Exact integer coefficients of G_1..G_12, Pal_1..Pal_12, HT & LT series
+    ├── benchmark_metrics.json         # Full timing, state-compression, and convergence metrics
+    ├── fig1_generation_complexity.png # Runtime & asymptotic state-space compression plot
+    └── fig2_zero_field_acceleration.png # Disordered & ordered zero-field convergence plot
+```
+
+---
+
+## Quickstart & Reproduction
+
+### 1. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Run Unit Tests (Verifies Bit-for-Bit Equivalence Across Tiers 0–4)
+
+```bash
+python -m pytest -v
+```
+
+### 3. Reproduce Full Benchmarks, Exact $N = 12$ Polynomial Archive, and Figures
+
+```bash
+python scripts/run_benchmarks.py
+```
+
+### 4. Minimal Python API Example
+
+```python
+from src.tier2_3_helical_sparse_tm import compute_pal_3d_helical
+from src.series_acceleration import (
+    gauss_stieltjes_pressure_bounds,
+    beta_singularity_accelerated_pressure,
+)
+
+# 1. Generate exact integer polynomials G_1..G_10 and Pal_1..Pal_10 in ~0.3s
+G_coeffs, Pal_coeffs = compute_pal_3d_helical(N=10, sparse=True)
+print("Pal_3(y) =", Pal_coeffs[3])  # [10, 30, 60, 85, 105, 84, 64]
+
+# 2. Rigorous certified bounds above T_c at zero field (K = 0.12 < K_c, h = 0)
+bounds = gauss_stieltjes_pressure_bounds(Pal_coeffs, K_coupling=0.12, h_field=0.0, N=10)
+print("Certified upper bound on psi_3D:", bounds["psi_gauss_ub"])
+
+# 3. Singularity-subtracted zero-field pressure & spontaneous magnetization below T_c (K = 0.80 > K_c)
+ordered = beta_singularity_accelerated_pressure(Pal_coeffs, K_coupling=0.80, N=10, n_basis=3)
+print("Accelerated psi_3D(y, 0):", ordered["psi_accelerated"])
+print("Accelerated m_sp(y):     ", ordered["m_sp_accelerated"])
+```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).

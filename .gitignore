@@ -1,0 +1,24 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Numba JIT binary cache files
+*.nbc
+*.nbi
+.numba_cache/
+
+# Packaging / virtual environments
+.venv/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
