@@ -112,6 +112,44 @@ $$\exp\big(\psi_{\mathrm{3D}}(y, 0) - 3K\big) = \prod_{k=3}^{\infty} (1 - y^k)^{
 
 ---
 
+### 4. Precision Ceiling Analysis & Push-Limit Roadmap
+
+If we push exact series generation to the hardware limit of a modern single workstation (e.g., 32-core CPU + 64 GB RAM + 24 GB GPU VRAM with $D_4 / \mathbb{Z}_2^2$ cross-section symmetry and span-deficit pruning), how far can each series go, and what is the **fundamental mathematical precision ceiling** for each physical observable?
+
+#### A. Single-Workstation Reachable Exact Orders
+
+| Target Exact Series | Current Baseline (Runtime) | Hardware-Limit Optimizations (GPU Butterfly + Symmetry + Span Pruning) | Single-Workstation Reachable Order |
+| :--- | :--- | :--- | :--- |
+| **Bivariate Polynomials $\mathrm{Pal}_n(y)$** (all $h \in \mathbb{R}$) | $N = 12$ (`11.1 s` CPU) | $D_4$ 8-fold square symmetry + CUDA bitwise butterfly $\to$ connected span-deficit pruning | Pure frontier: **$N \approx 16\text{–}18$**; with span-deficit pruning: **$N \approx 24\text{–}30$** |
+| **Zero-Field Low-$T$ Series $F_{\mathrm{LT}}(y)$** ($h = 0$) | $y^{25}$ (`3.0 s` CPU, max $ab = 20$) | $y^{29}$ requires max $ab = 25$ ($< 500\text{ MB}$ after $D_4$ quotient); $y^{31}$ requires max $ab = 30$ ($\approx 32\text{ GB}$ after $\mathbb{Z}_2^2$ quotient) | **$y^{29}$ (seconds on GPU) to $y^{31\text{–}35}$ (hours in 64 GB RAM)** |
+| **Zero-Field High-$T$ Series $F_{\mathrm{HT}}(v)$** ($h = 0$) | $v^{12}$ local + $v^{32}$ ref | Eulerian cut-parity bound ($a + b + c \le k_{\mathrm{HT}} + 3$) + published exact tables (Arisue & Tabata) | Local self-verification: **$v^{32\text{–}36}$**; combined exact tables: **$v^{46}$** |
+
+#### B. Observable-by-Observable Precision Ceilings & Comparison with MC / Conformal Bootstrap
+
+| Physical Observable / Regime | Precision Ceiling at Push-Limit | Standing vs. Monte Carlo (MC) & Conformal Bootstrap | Governing Mathematical Mechanism |
+| :--- | :--- | :--- | :--- |
+| **1. Off-Critical Free Energy & Magnetization** ($\lvert T - T_c\rvert / T_c \ge 10\%$ or $\lvert h\rvert \ge 0.05$) | **$16\text{–}30+$ significant digits** ($10^{-16} \sim 10^{-30}$) | **Far exceeds MC & Tensor Networks** (MC statistical noise floors at $10^{-5}\sim 10^{-6}$) | Strictly inside analyticity domain; Gauss/Padé/Beta accelerators converge **exponentially**, limited only by `Decimal` working precision |
+| **2. Critical Free Energy $\psi(K_c)$ & Critical Entropy $S(T_c)/k_B$** | **$10\text{–}12$ significant digits** ($\sim 10^{-11}$) | **Superior to MC** (MC requires thermodynamic integration across $T$ to access absolute entropy) | Leading singularity $(1 - z)^{2-\alpha} \approx (1 - z)^{1.89}$ has fast $k^{-2.89}$ coefficient decay |
+| **3. Critical Nearest-Neighbor Correlation $\langle\sigma_i\sigma_j\rangle_c = \frac{1}{3}\psi'(K_c)$** | **$7\text{–}8$ significant digits** ($\sim 5 \times 10^{-8}$) | **Matches world-record cluster MC** (`0.3302022(5)` at $L = 1024$) | First derivative lowers regularity to $(1 - z)^{1-\alpha} \approx (1 - z)^{0.89}$ ($k^{-1.89}$ decay) |
+| **4. Critical Coupling $K_c = J/(k_B T_c)$**<br>*(a) Unbiased pure-series extrapolation*<br>*(b) Bootstrap-locked differential approximants* | *(a)* **$6.5\text{–}7.5$ digits** ($\sim 0.3\text{ ppm}$)<br>*(b)* **$8\text{–}9$ digits** ($\sim 0.01\text{ ppm}$) | *(a)* Slightly behind top MC (`0.02 ppm`)<br>*(b)* **Rivals or surpasses world-record MC** | Unbiased fits hit the **Wegner confluent singularity wall**; locking universal exponents removes dominant drift |
+| **5. Universal Critical Exponents (e.g., $\alpha$)** *(unbiased pure lattice series)* | **$3\text{–}4$ significant digits** ($\alpha \approx 0.1101 \pm 0.0004$) | **2–3 orders behind 3D Conformal Bootstrap** (`0.11008708(35)`, **7.5 digits**) | Small $\alpha \approx 0.11$ cusp is buried under analytic background and collinear with $\Delta_1$ |
+
+#### C. Why Pure Series Extrapolation Hits the "Wegner Confluent Singularity Wall"
+
+Near the critical point $u \to u_c^-$, lattice observables expand in an infinite tower of renormalization-group (RG) irrelevant operators:
+
+$$f(u) \sim A_0 \left(1 - \frac{u}{u_c}\right)^{-\zeta} \left[ 1 + a_1 \left(1 - \frac{u}{u_c}\right)^{\Delta_1} + a_2 \left(1 - \frac{u}{u_c}\right)^{2\Delta_1} + a_3 \left(1 - \frac{u}{u_c}\right)^{1} + a_4 \left(1 - \frac{u}{u_c}\right)^{\Delta_2} + \cdots \right] + B_{\mathrm{reg}}(u).$$
+
+Two intrinsic degeneracies cap unbiased pure-series exponent extraction even at order $N \approx 45$:
+1. **$\alpha$–$\Delta_1$ collinearity**: Because $\Delta_1 = \omega\nu \approx 0.5233$, $N^{-\Delta_1} \approx 45^{-0.5233} \approx 0.136$ decays slowly; shifting an assumed $\Delta_1$ by $\pm 0.03$ shifts $\alpha$ by $\pm 0.0011$.
+2. **Exponent collision at $2\Delta_1 \approx 1$**: The second harmonic $2\Delta_1 \approx 1.0466$ lies within **$0.047$** of the first analytic correction exponent $1.0000$, making finite-order separation of $k^{-2.0466}$ from $k^{-2.0000}$ exponentially ill-conditioned.
+
+#### D. Strategic Frontier: "Bootstrap-Locked Exact Lattice Series"
+
+While 3D Conformal Bootstrap achieves 7–8 digits on **universal** continuum exponents ($\alpha = 0.11008708(35)$, $\gamma = 1.2370755(5)$, $\Delta_1 = \omega\nu = 0.52328(9)$), it provides **zero information** on **non-universal lattice quantities** ($K_c$, $\psi(K_c)$, critical entropy, critical amplitudes $A_\pm$, and the global $(T, h)$ equation of state). Injecting Conformal Bootstrap's exact universal exponents as fixed priors into high-order ($y^{31+} / v^{46}$) differential approximants and two-point Euler-conformal surrogates unlocks the highest-precision roadmap for all non-universal 3D simple-cubic benchmarks.
+
+---
+
 ## Repository Structure
 
 ```text
