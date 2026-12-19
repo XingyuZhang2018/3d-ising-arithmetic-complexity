@@ -3,3 +3,5 @@ scipy>=1.10
 numba>=0.58
 matplotlib>=3.7
 pytest>=7.0
+# Optional CUDA GPU butterfly acceleration (falls back to multi-core Numba CPU if absent):
+# torch>=2.1

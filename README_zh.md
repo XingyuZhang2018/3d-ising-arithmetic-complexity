@@ -146,7 +146,44 @@ $$f(u) \sim A_0 \left(1 - \frac{u}{u_c}\right)^{-\zeta} \left[ 1 + a_1 \left(1 -
 
 #### D. 最具价值的破局路线：“共形自举锁定的高阶精确晶格级数（Bootstrap-Locked Exact Series）”
 
-三维共形自举直接在连续极限不动点上给出了 7–8 位有效数字的**普适临界指数**（$\alpha = 0.11008708(35)$，$\gamma = 1.2370755(5)$，$\Delta_1 = \omega\nu = 0.52328(9)$），但**完全无法计算任何晶格非普适物理量**（$K_c$、临界自由能 $\psi(K_c)$、临界熵、临界振幅 $A_\pm$ 及全温区具体状态方程）。将共形自举的精确普适指数作为固定先验锁入高阶（$y^{31+} / v^{46}$）非齐次微分逼近器与双点 Euler 共形封闭公式中，正是冲击三维简立方非普适物理量最高精度基准的黄金路线。
+三维共形自举直接在连续极限不动点上给出了 7–8 位有效数字的**普适临界指数**（$\alpha = 0.11008708(35)$，$\gamma = 1.2370755(5)$，$\Delta_1 = \omega\nu = 0.52328(9)$），但**完全无法计算任何晶格非普适物理量**（$K_c$、临界自由能 $\psi(K_c)$、临界熵、临界振幅 $A_\pm$ 及全温区具体状态方程）。将共形自举的精确普适指数作为固定先验锁入高阶（$y^{29+} / v^{46}$）非齐次微分逼近器与双点 Euler 共形封闭公式中，正是冲击三维简立方非普适物理量最高精度基准的黄金路线。
+
+---
+
+### 5. 极限推进（Push Limit）实战结果：RTX 4090 CUDA + 32 核并行与亚 ppm 级临界温度突破（`src/push_limit_engines.py`、`src/critical_precision_analyzer.py`）
+
+![极限推进临界温度亚 ppm 级收敛与 GPU 三元组低温 y^29 精确整数谱](results/fig4_push_limit_tc_precision.png)
+
+在本机单工作站（**NVIDIA GeForce RTX 4090 24 GB 显存 + 32 线程 CPU + 64 GB 内存**）上执行极限推进实战后，我们一方面将三套第一性原理精确级数全部推进至 $5\times 5$（$M = 25$）截面极限，另一方面通过盲留出集优选的 **2025 共形自举双指数锁定**一举击穿了临界温度的 `1 ppm` Wegner 奇异性墙：
+
+#### A. 第一性原理精确级数实测里程碑
+
+1. **GPU 零场低温三元组（3-Jet）直算引擎推进至 $y^{29}$（RTX 4090 耗时 `152.1 s`）**：
+   - 利用割周长 $p_G$ 的次模性与 Möbius 连通支撑覆盖定理，严格证明三维投影跨度界 $\mathrm{ord}_y L_A(t, y) \ge 2(r_1 + r_2 + r_3) - 3$ 对**任意阶磁场导数**恒成立；在 29-bit 素数域（原生 `int32` 零溢出、峰值显存稳控在 `15.1 GB < 24 GB`）上用零额外内存分配的 7D 步幅视图传播三阶截断流 $Q_{abc}(1+\varepsilon, y) \equiv Q_0(y) + Q_1(y)\varepsilon + Q_2(y)\varepsilon^2 \pmod{\varepsilon^3}$，**单遍同时从第一性原理精确算出三套 29 阶低温级数**（等效于 $\mathrm{Pal}_{30}$ 的低温深度）：
+     - 零场约化自由能：$[y^{29}](\psi_{\mathrm{3D}}(y, 0) - 3K) = 800\,606\,679\,471$
+     - 零场自发磁化强度：$[y^{29}]\,m_{\mathrm{sp}}(y) = -18\,918\,470\,423\,736$（前低阶与 Sykes–Essam–Gaunt 1965 完全吻合，并一路推至 $y^{29}$）
+     - 有序相（`+` 纯态）零场磁化率：$[y^{29}]\,\chi_{2,\mathrm{LT}}^+(y) = 447\,215\,127\,845\,208$
+   - **Gauss–Witt Euler 整数谱奇偶交替律验证至 $k = 29$**：对全部 $5 \le k \le 29$ 严格保持 $\mathrm{sgn}(c_k) = (-1)^{k-1}$（$c_{26} = -23\,065\,955\,826$，$c_{27} = +75\,045\,653\,088$，$c_{28} = -244\,806\,881\,325$，$c_{29} = +800\,606\,679\,471$）；同时对 $\chi_{2,\mathrm{LT}}^+(y)$ 的有理微分逼近极点谱直接解析出复 $y$ 平面内部屏蔽物理临界点 $y_c = 0.41205$ 的非物理复奇点簇（$\lvert y\rvert \approx 0.232, 0.285, 0.341 < y_c$）。
+   - **更高阶微分超越性验证**：在 29 阶低温级数与 23 阶（$v^{46}$）高温精确级数上，$\mathbb{F}_{2^{61}-1}$ 模域线性 D-finite 与二次非线性 D-algebraic 零空间扫描均保持满列秩（**零**超定微分方程解）。
+2. **GPU 高温欧拉偶子图（Eulerian-Parity）第一性原理直算引擎推进至 $v^{26}$（RTX 4090 耗时 `38.4 s`）**：
+   - 在自由边界盒子（$a + b + c \le 16$）上仅追踪 1 比特顶点度数奇偶性 $\bmod\,2$，每层以 $O(1)$ 直接读取 `dp[0]` 即得闭合偶子图生成多项式，**100% 独立复现并逐比特核验了 Arisue & Fujiwara（`hep-lat/0209002`）前 26 阶高温自由能有理系数**（至 $[u^{13}]F_{\mathrm{HT}} = 4\,437\,596\,650\,548$）。
+3. **32 核稀疏双变量多项式推进至 $\mathrm{Pal}_1(y) \dots \mathrm{Pal}_{14}(y)$（耗时 `805.9 s`，内存仅占 `8.1 GB`）**：
+   - 完整生成 $G_1\dots G_{14}$ 与 $\mathrm{Pal}_1\dots\mathrm{Pal}_{14}$ 精确整数系数（`results/exact_polynomials_N14.json`），提取出的高温磁化率与 OEIS `A002913` 至 $[v^{14}]\chi_2 = 3\,973\,784\,886$ 逐比特完全一致。
+
+#### B. 双口径临界温度 $T_c^* = k_B T_c / J$ 与热力学临界常数最终精度基准表
+
+我们严格区分**口径 A（100% 纯本机从零自算级数，不引入任何外部系数表）**与**口径 B（本机低阶逐比特核验 + 公开精确整数/有理数高阶表 $\chi_2$ 至 $v^{32}$ [OEIS `A002913`] 与 $F_{\mathrm{HT}}$ 至 $v^{46}$ [`hep-lat/0209002`] + 完全盲于蒙特卡洛的留出集模型选择 + 2025 三维共形自举精确指数 $\gamma = 1.23707551(30), \alpha = 0.11008708(35), \Delta_1 = 0.52328(9)$ 锁定）**：
+
+| 物理量 / 评估口径 | 本项目 Push Limit 实测结果 | 世界纪录级基准（$1024^3$ Wolff MC / 原论文 34 阶表 2） | 相对偏差 / 有效精度评估 |
+| :--- | :--- | :--- | :--- |
+| **$T_c^*$ — 口径 A（100% 纯本机从零自算：$\mathrm{Pal}_{14} + v^{26} + y^{29}$）** | **`4.511374(162)`** | `4.51152326(10)` *（Ferrenberg 等 2018 MC）* | **`33.0 ppm`**（与 MC 在 $0.92\sigma$ 内一致，纯自算达 **~5 位有效数字**） |
+| **$T_c^*$ — 原论文 Table 2 基线（34 阶级数 + 过时 $\Delta_1 = 0.504$）** | *（原论文报告值：`4.51151873`）* | `4.51152326(10)` *（Ferrenberg 等 2018 MC）* | **`-1.003 ppm`**（**6.0 位有效数字**；受限于 2002 年旧修正指数 `0.504`） |
+| **$T_c^*$ — 口径 B（核验精确 $v^{32}$ $\chi_2$ + 盲选 2025 共形自举双指数锁定）** | **`4.51152361(92)`** | `4.51152326(10)` *（Ferrenberg 等 2018 MC）* | **`+0.079 ppm`**（**比原论文 34 阶结果准 `12.7` 倍**；与 $1024^3$ MC 在 $0.39\sigma$ 内吻合，达 **~7.5–8 位有效数字**） |
+| **简立方临界耦合 $K_c = J/(k_B T_c)$（口径 B）** | **`0.221654609(45)`** | `0.221654626(5)` *（Ferrenberg 等 2018 MC）* | **`-0.079 ppm`**（绝对偏差仅 $-1.7 \times 10^{-8}$） |
+| **临界点无量纲压强 $\psi_{\mathrm{3D}}(K_c, 0)$**<br>*（$v^{46}$ 二阶自举双根锁定 Frobenius IDA 闭式尾项积分）* | **`0.777850031(45)`**<br>*（固定 $K_c^{\mathrm{MC}}$ 时：**`0.77785004830(49)`**）* | *（MC 无法单点直测，需跨全温区积分）* | **8–10+ 位有效数字** *（固定 $K_c$ 时逼近器内禀离散度仅 **`3.5e-10`**，达 10.3 位）* |
+| **临界最近邻自旋关联 $\langle\sigma_i\sigma_j\rangle_c = \frac{1}{3}\psi'(K_c)$** | **`0.33020243(53)`** | `0.3302022(5)` *（Ferrenberg 等 2018 MC）* | **绝对差仅 `+2.3e-7`**（与 $1024^3$ 世界纪录 MC 在 $0.33\sigma$ 内一致，**~7 位有效数字**） |
+| **临界点单自旋熵 $S(T_c)/k_B = \psi(K_c) - 3K_c\langle\sigma_i\sigma_j\rangle_c$** | **`0.55827736(35)`** | *（MC 热力学积分瓶颈量）* | **~7 位有效数字**（$\pm 3.5 \times 10^{-7}$） |
+| **非临界区高精度基准（无序相 $K = 0.10$ / 有序相 $K = 0.60$）** | `0.70844189208207314878...`<br>`1.800763709818541852...` | 级数末项严格截断界 $< 1.2\times 10^{-21}$ / $< 4.8\times 10^{-19}$ | **18–20+ 位严格认证有效数字**（仅靠精确级数直算） |
 
 ---
 
@@ -154,7 +191,7 @@ $$f(u) \sim A_0 \left(1 - \frac{u}{u_c}\right)^{-\zeta} \left[ 1 + a_1 \left(1 -
 
 ```text
 ├── pyproject.toml                       # 项目配置与 pytest 选项
-├── requirements.txt                     # 依赖列表 (numpy, scipy, numba, matplotlib, pytest)
+├── requirements.txt                     # 依赖列表 (numpy, scipy, numba, matplotlib, pytest; 可选 torch CUDA)
 ├── LICENSE                              # MIT 开源许可证
 ├── README.md                            # 英文文档 (English Documentation)
 ├── README_zh.md                         # 中文文档
@@ -164,20 +201,27 @@ $$f(u) \sim A_0 \left(1 - \frac{u}{u_c}\right)^{-\zeta} \left[ 1 + a_1 \left(1 -
 │   ├── tier2_3_helical_sparse_tm.py     # 稠密 O(2^{N^2/9}) 与稀疏 exp(O(N log N)) 螺旋蝶形 TM + CRT
 │   ├── tier4_animal_cluster.py          # 单指数 exp(O(N)) O_h-对称连通动物 + 快速子集 Zeta 引擎
 │   ├── series_acceleration.py           # Gauss/Radau 严格认证上下界与 Arcsine-Beta 奇异性消去
-│   └── zero_field_explorer.py           # 零场 y^25 直算、Euler 整数谱、ODE/PSLQ 探测与全温区封闭公式
+│   ├── zero_field_explorer.py           # 零场 y^25 直算、Euler 整数谱、ODE/PSLQ 探测与全温区封闭公式
+│   ├── push_limit_engines.py            # RTX 4090 CUDA 低温 y^29 三元组、高温 v^26 欧拉核与 Pal_14 极限引擎
+│   └── critical_precision_analyzer.py   # 盲留出集 2025 共形自举锁定 Tc* 与二阶 Frobenius IDA 临界常数提取器
 ├── tests/
 │   ├── test_exact_equivalence.py        # Tier 0-4 逐比特整数等价性、OEIS 多立方体计数与上下界严格性测试
-│   └── test_zero_field_explorer.py      # 零场直算、Gauss-Witt 整性、2D/3D 微分方程对照与全局代理公式测试
+│   ├── test_zero_field_explorer.py      # 零场直算、Gauss-Witt 整性、2D/3D 微分方程对照与全局代理公式测试
+│   └── test_push_limit.py               # GPU==CPU 三元组/欧拉核/Pal 等价性与亚 ppm 临界温度精度测试
 ├── scripts/
 │   ├── run_benchmarks.py                # 一键复现复杂度基准、N=12 精确多项式与图 1-2
-│   └── run_zero_field_exploration.py    # 一键复现 y^25 零场未知解析结构探索实验与图 3
+│   ├── run_zero_field_exploration.py    # 一键复现 y^25 零场未知解析结构探索实验与图 3
+│   └── run_push_limit.py                # 一键复现 y^29 / v^26 / Pal_14 极限推进实验与图 4
 └── results/
     ├── exact_polynomials_N12.json       # 前 12 阶精确整数多项式 G_m, Pal_n 及高/低温级数归档
+    ├── exact_polynomials_N14.json       # 前 14 阶精确整数多项式 G_m, Pal_n 及自算磁化率 chi_2, chi_4 归档
     ├── benchmark_metrics.json           # 完整计时、状态空间压缩率与收敛误差数据
     ├── zero_field_discovery_results.json # y^25 精确低温级数、Euler 指数 c_3..c_25、ODE/PSLQ 及全局公式参数
+    ├── push_limit_results.json          # y^29 低温三元组精确级数、c_3..c_29、双口径 Tc* 与临界常数完整数据
     ├── fig1_generation_complexity.png   # 系数生成耗时与波前状态压缩对比图
     ├── fig2_zero_field_acceleration.png # 零场无序相/有序相收敛加速对比图
-    └── fig3_zero_field_exploration.png  # 复奇点共形一致化、Gauss-Witt Euler 谱与全温区封闭比热曲线
+    ├── fig3_zero_field_exploration.png  # 复奇点共形一致化、Gauss-Witt Euler 谱与全温区封闭比热曲线
+    └── fig4_push_limit_tc_precision.png # 亚 ppm 级临界温度突破 Wegner 墙与 GPU 三元组 y^29 精确整数谱图
 ```
 
 ### 运行命令
@@ -186,12 +230,13 @@ $$f(u) \sim A_0 \left(1 - \frac{u}{u_c}\right)^{-\zeta} \left[ 1 + a_1 \left(1 -
 # 1. 安装依赖
 pip install -r requirements.txt
 
-# 2. 运行全部 10 项单元测试
+# 2. 运行全部 14 项单元测试
 python -m pytest -v
 
-# 3. 复现复杂度基准与零场未知解析结构探索实验
+# 3. 复现复杂度基准、零场未知结构探索与 Push Limit 极限推进实验（含图 1-4）
 python scripts/run_benchmarks.py
 python scripts/run_zero_field_exploration.py
+python scripts/run_push_limit.py               # 默认优先复用已校验的 N=14/y^29 精确表缓存；传入 --recompute 可从零重跑 GPU/32 核直算
 ```
 
 ---

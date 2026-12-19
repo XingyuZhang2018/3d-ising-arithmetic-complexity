@@ -151,8 +151,8 @@ def _eval_cross_section_sparse_batch(
     num_masks = len(masks)
     lim_k = min(M, N)
 
-    # Fast O(1) lookup table if M <= 24 (<= 64 MB shared across all threads), else O(log) binary search
-    use_lut = M <= 24
+    # Fast O(1) lookup table if M <= 26 (<= 256 MB shared across all threads), else O(log) binary search
+    use_lut = M <= 26
     lut_size = (1 << M) if use_lut else 1
     mask_to_off = np.full(lut_size, -1, dtype=np.int32)
     if use_lut:

@@ -146,7 +146,44 @@ Two intrinsic degeneracies cap unbiased pure-series exponent extraction even at 
 
 #### D. Strategic Frontier: "Bootstrap-Locked Exact Lattice Series"
 
-While 3D Conformal Bootstrap achieves 7–8 digits on **universal** continuum exponents ($\alpha = 0.11008708(35)$, $\gamma = 1.2370755(5)$, $\Delta_1 = \omega\nu = 0.52328(9)$), it provides **zero information** on **non-universal lattice quantities** ($K_c$, $\psi(K_c)$, critical entropy, critical amplitudes $A_\pm$, and the global $(T, h)$ equation of state). Injecting Conformal Bootstrap's exact universal exponents as fixed priors into high-order ($y^{31+} / v^{46}$) differential approximants and two-point Euler-conformal surrogates unlocks the highest-precision roadmap for all non-universal 3D simple-cubic benchmarks.
+While 3D Conformal Bootstrap achieves 7–8 digits on **universal** continuum exponents ($\alpha = 0.11008708(35)$, $\gamma = 1.2370755(5)$, $\Delta_1 = \omega\nu = 0.52328(9)$), it provides **zero information** on **non-universal lattice quantities** ($K_c$, $\psi(K_c)$, critical entropy, critical amplitudes $A_\pm$, and the global $(T, h)$ equation of state). Injecting Conformal Bootstrap's exact universal exponents as fixed priors into high-order ($y^{29+} / v^{46}$) differential approximants and two-point Euler-conformal surrogates unlocks the highest-precision roadmap for all non-universal 3D simple-cubic benchmarks.
+
+---
+
+### 5. Push-Limit Campaign Results: RTX 4090 CUDA + 32-Core Execution & Sub-ppm Critical Benchmarks (`src/push_limit_engines.py`, `src/critical_precision_analyzer.py`)
+
+![Push-Limit Critical Temperature Convergence and Exact 3-Jet Low-Temperature Spectra](results/fig4_push_limit_tc_precision.png)
+
+Executing the hardware-accelerated push-limit campaign on a single workstation (**NVIDIA GeForce RTX 4090 24 GB VRAM + 32-thread Intel CPU + 64 GB RAM**) advances all three first-principles exact series to the $5 \times 5$ ($M = 25$) frontier and breaks the $1\text{ ppm}$ Wegner wall on $T_c^*$:
+
+#### A. First-Principles Exact Series Milestones Achieved
+
+1. **GPU 3-Jet Zero-Field Low-Temperature Engine Through $y^{29}$ (`152.1 s` on RTX 4090)**:
+   - Using submodularity of cut-perimeter $p_G$ and Möbius support covering, we prove $\mathrm{ord}_y L_A(t, y) \ge 2(r_1 + r_2 + r_3) - 3$ holds identically for **all** $t$-derivatives. Propagating the truncated 3-jet $Q_{abc}(1 + \varepsilon, y) \equiv Q_0(y) + Q_1(y)\varepsilon + Q_2(y)\varepsilon^2 \pmod{\varepsilon^3}$ via zero-allocation 7D strided PyTorch CUDA butterfly views over 29-bit primes (`15.1 GB` peak VRAM, zero overflow in native `int32`) simultaneously computes **three** exact 29th-order low-$T$ series (equivalent to $\mathrm{Pal}_{30}$ depth):
+     - $[y^{29}](\psi_{\mathrm{3D}}(y, 0) - 3K) = 800\,606\,679\,471$
+     - $[y^{29}]\,m_{\mathrm{sp}}(y) = -18\,918\,470\,423\,736$ *(matching Sykes–Essam–Gaunt through low orders and extending to $y^{29}$)*
+     - $[y^{29}]\,\chi_{2,\mathrm{LT}}^+(y) = 447\,215\,127\,845\,208$ *(ordered-phase zero-field susceptibility)*
+   - **Gauss–Witt Euler Parity Law Confirmed Through $k = 29$**: The integer Euler exponents $c_k \in \mathbb{Z}$ continue strict sign alternation $\mathrm{sgn}(c_k) = (-1)^{k-1}$ unbroken across all $5 \le k \le 29$ ($c_{26} = -23\,065\,955\,826$, $c_{27} = +75\,045\,653\,088$, $c_{28} = -244\,806\,881\,325$, $c_{29} = +800\,606\,679\,471$), while rational IDA pole analysis of $\chi_{2,\mathrm{LT}}^+(y)$ resolves the unphysical interior complex singularities ($\lvert y\rvert \approx 0.232, 0.285, 0.341 < y_c = 0.41205$) responsible for screening low-$T$ polynomial extrapolations.
+   - **Extended ODE Exclusion**: Exact modular ($\mathbb{F}_{2^{61}-1}$) linear D-finite and quadratic nonlinear D-algebraic scans on the 29-term low-$T$ and verbatim 23-term ($v^{46}$) high-$T$ free-energy series confirm full column rank (**zero** genuine overdetermined differential equations).
+2. **GPU First-Principles Eulerian-Parity High-$T$ Engine Through $v^{26}$ (`38.4 s` on RTX 4090)**:
+   - Tracks 1-bit vertex degree parity $\bmod\,2$ across free-boundary boxes ($a + b + c \le 16$) and reads closed even-degree subgraph generating functions directly from `dp[0]` in $O(1)$, independently verifying Arisue & Fujiwara's (`hep-lat/0209002`) exact rational coefficients bit-for-bit through $u^{13} = v^{26}$ ($[u^{13}]F_{\mathrm{HT}} = 4\,437\,596\,650\,548$).
+3. **32-Core Sparse Bivariate Polynomials $\mathrm{Pal}_1(y) \dots \mathrm{Pal}_{14}(y)$ (`805.9 s`, `8.1 GB` RAM)**:
+   - Extends exact integer polynomials $G_m(y)$ and $\mathrm{Pal}_n(y)$ to $N = 14$ (`results/exact_polynomials_N14.json`), independently reproducing OEIS `A002913` high-temperature susceptibility bit-for-bit through $[v^{14}]\chi_2 = 3\,973\,784\,886$.
+
+#### B. Dual-Regime Critical Temperature $T_c^* = k_B T_c / J$ & Critical Constant Benchmarks
+
+We report two strictly separated regimes—**Regime A** (using 100% locally generated first-principles series only, zero external tables) and **Regime B** (combining locally cross-checked exact published high-order tables $\chi_2$ to $v^{32}$ [OEIS `A002913`] and $F_{\mathrm{HT}}$ to $v^{46}$ [`hep-lat/0209002`] with **blind out-of-sample holdout selection** and 2025 Conformal Bootstrap priors $\gamma = 1.23707551(30)$, $\alpha = 0.11008708(35)$, $\Delta_1 = 0.52328(9)$):
+
+| Benchmark / Quantity | Our Push-Limit Result | World-Record Reference ($1024^3$ Wolff MC / Order-34 Paper) | Relative Deviation / Precision |
+| :--- | :--- | :--- | :--- |
+| **$T_c^*$ — Regime A (100% Pure Local Self-Computed: $\mathrm{Pal}_{14} + v^{26} + y^{29}$)** | **`4.511374(162)`** | `4.51152326(10)` *(Ferrenberg et al. 2018 MC)* | **`33.0 ppm`** ($0.92\sigma$ consistent, **~5 digits** from scratch) |
+| **$T_c^*$ — Li et al. (Dec 2026, Table 2, Order-34 with legacy $\Delta_1 = 0.504$)** | *(Paper baseline: `4.51151873`)* | `4.51152326(10)` *(Ferrenberg et al. 2018 MC)* | **`-1.003 ppm`** (**6.0 digits**; limited by legacy $\Delta_1 = 0.504$) |
+| **$T_c^*$ — Regime B (Verified $v^{32}$ $\chi_2$ + Blind-Selected 2025 Bootstrap Lock)** | **`4.51152361(92)`** | `4.51152326(10)` *(Ferrenberg et al. 2018 MC)* | **`+0.079 ppm`** (**`12.7x` more accurate** than Order-34 paper; $0.39\sigma$ MC match, **~7.5–8 digits**) |
+| **Critical Coupling $K_c = J/(k_B T_c)$ (Regime B)** | **`0.221654609(45)`** | `0.221654626(5)` *(Ferrenberg et al. 2018 MC)* | **`-0.079 ppm`** ($-1.7 \times 10^{-8}$ absolute difference) |
+| **Critical Dimensionless Pressure $\psi_{\mathrm{3D}}(K_c, 0)$**<br>*(2nd-Order Bootstrap-Locked Frobenius IDA on $v^{46}$)* | **`0.777850031(45)`**<br>*(at $K_c^{\mathrm{MC}}$: **`0.77785004830(49)`**)* | *(Inaccessible to direct MC without $T$-integration)* | **8–10+ significant digits** *(fixed-$K_c$ IDA spread **`3.5e-10`**, ~10.3 digits)* |
+| **Critical Nearest-Neighbor Correlation $\langle\sigma_i\sigma_j\rangle_c = \frac{1}{3}\psi'(K_c)$** | **`0.33020243(53)`** | `0.3302022(5)` *(Ferrenberg et al. 2018 MC)* | **`+2.3e-7` diff** ($0.33\sigma$ match with $1024^3$ MC, **~7 digits**) |
+| **Critical Entropy per Spin $S(T_c)/k_B = \psi(K_c) - 3K_c\langle\sigma_i\sigma_j\rangle_c$** | **`0.55827736(35)`** | *(Thermodynamic-integration bottleneck for MC)* | **~7 digits** ($\pm 3.5 \times 10^{-7}$) |
+| **Off-Critical Benchmarks ($K = 0.10$ disordered / $K = 0.60$ ordered)** | `0.70844189208207314878...`<br>`1.800763709818541852...` | Certified series truncation $< 1.2\times 10^{-21}$ / $< 4.8\times 10^{-19}$ | **18–20+ certified exact digits** (raw series alone) |
 
 ---
 
@@ -154,7 +191,7 @@ While 3D Conformal Bootstrap achieves 7–8 digits on **universal** continuum ex
 
 ```text
 ├── pyproject.toml                       # Package configuration & pytest settings
-├── requirements.txt                     # Dependencies (numpy, scipy, numba, matplotlib, pytest)
+├── requirements.txt                     # Dependencies (numpy, scipy, numba, matplotlib, pytest; optional torch CUDA)
 ├── LICENSE                              # MIT License
 ├── README.md                            # English documentation
 ├── README_zh.md                         # Chinese documentation (中文说明)
@@ -164,20 +201,27 @@ While 3D Conformal Bootstrap achieves 7–8 digits on **universal** continuum ex
 │   ├── tier2_3_helical_sparse_tm.py     # Dense O(2^{N^2/9}) & Sparse exp(O(N log N)) helical butterfly + CRT
 │   ├── tier4_animal_cluster.py          # Single-exponential exp(O(N)) O_h-animal + Fast Subset-Zeta engine
 │   ├── series_acceleration.py           # Certified Gauss/Radau moment bounds & Arcsine-Beta subtraction
-│   └── zero_field_explorer.py           # Direct y^25 engine, Euler spectrum, ODE/PSLQ hunters & global surrogate
+│   ├── zero_field_explorer.py           # Direct y^25 engine, Euler spectrum, ODE/PSLQ hunters & global surrogate
+│   ├── push_limit_engines.py            # RTX 4090 CUDA 3-jet y^29 LT, Eulerian v^26 HT & hybrid Pal_14 engines
+│   └── critical_precision_analyzer.py   # Blind-holdout 2025 Bootstrap-locked Tc* & 2nd-order Frobenius IDA analyzer
 ├── tests/
 │   ├── test_exact_equivalence.py        # Exact integer equivalence across Tiers 0-4, OEIS & bound verification
-│   └── test_zero_field_explorer.py      # Direct LT, Gauss-Witt integrality, 2D/3D ODE control & surrogate tests
+│   ├── test_zero_field_explorer.py      # Direct LT, Gauss-Witt integrality, 2D/3D ODE control & surrogate tests
+│   └── test_push_limit.py               # GPU==CPU 3-jet/Eulerian/Pal exactness & sub-ppm Bootstrap-locked Tc* tests
 ├── scripts/
 │   ├── run_benchmarks.py                # Reproduces complexity benchmarks, N=12 polynomials, and Figs 1-2
-│   └── run_zero_field_exploration.py    # Reproduces y^25 zero-field discovery experiments and Fig 3
+│   ├── run_zero_field_exploration.py    # Reproduces y^25 zero-field discovery experiments and Fig 3
+│   └── run_push_limit.py                # Reproduces y^29 / v^26 / Pal_14 push-limit campaign and Fig 4
 └── results/
     ├── exact_polynomials_N12.json       # Exact integer coefficients of G_1..G_12, Pal_1..Pal_12, HT & LT series
+    ├── exact_polynomials_N14.json       # Exact integer coefficients of G_1..G_14, Pal_1..Pal_14, chi_2 & chi_4
     ├── benchmark_metrics.json           # Full timing, state-compression, and convergence metrics
     ├── zero_field_discovery_results.json # Exact y^25 series, Euler exponents c_3..c_25, ODE/PSLQ & surrogate data
+    ├── push_limit_results.json          # Exact y^29 3-jet series, c_3..c_29, Regime A/B Tc* & critical constants
     ├── fig1_generation_complexity.png   # Runtime & asymptotic state-space compression plot
     ├── fig2_zero_field_acceleration.png # Disordered & ordered zero-field convergence plot
-    └── fig3_zero_field_exploration.png  # Complex singularity uniformization, Euler spectrum & global surrogate
+    ├── fig3_zero_field_exploration.png  # Complex singularity uniformization, Euler spectrum & global surrogate
+    └── fig4_push_limit_tc_precision.png # Sub-ppm Tc* Wegner-wall breakthrough & GPU 3-jet y^29 spectra
 ```
 
 ---
@@ -190,17 +234,18 @@ While 3D Conformal Bootstrap achieves 7–8 digits on **universal** continuum ex
 pip install -r requirements.txt
 ```
 
-### 2. Run Unit Tests (10 Tests Verifying Tiers 0–4 & Zero-Field Explorer)
+### 2. Run Unit Tests (14 Tests Verifying Tiers 0–4, Zero-Field Explorer, & GPU/CPU Push-Limit Engines)
 
 ```bash
 python -m pytest -v
 ```
 
-### 3. Reproduce All Benchmarks, $y^{25}$ Zero-Field Explorations, and Figures
+### 3. Reproduce All Benchmarks, Zero-Field Explorations, Push-Limit Campaign, and Figures 1–4
 
 ```bash
 python scripts/run_benchmarks.py
 python scripts/run_zero_field_exploration.py
+python scripts/run_push_limit.py               # Uses verified cached N=14/y^29 tables if present; pass --recompute to rerun GPU/32-core from scratch
 ```
 
 ### 4. Minimal Python API Example

@@ -45,8 +45,8 @@ from .tier2_3_helical_sparse_tm import _is_prime, _crt_signed
 
 # Exact published simple-cubic 3D Ising zero-field high-temperature reduced pressure coefficients
 # F_HT(u) = psi_3D(v, 0) - log(2) - 3 log(cosh K) = sum_{m >= 2} h_{2m} u^m, where u = v^2 = tanh^2(K).
-# Cross-checked through u^6 (v^12) against our first-principles Tier 3 engine; higher orders (u^7..u^16, v^14..v^32)
-# from Arisue & Fujiwara (Phys. Rev. E 67, 066109, 2003, hep-lat/0209002).
+# Verbatim through u^{23} (v^{46}) from Arisue & Fujiwara (Phys. Rev. E 67, 066109, 2003, Table I, arXiv:hep-lat/0209002),
+# independently cross-checked through u^{13} (v^{26}) by our first-principles Eulerian-parity butterfly engine.
 EXACT_3D_HT_REDUCED_PRESSURE_U: dict[int, Fraction] = {
     1: Fraction(0, 1),
     2: Fraction(3, 1),
@@ -55,15 +55,22 @@ EXACT_3D_HT_REDUCED_PRESSURE_U: dict[int, Fraction] = {
     5: Fraction(1980, 1),
     6: Fraction(24044, 1),
     7: Fraction(319170, 1),
-    8: Fraction(35817429, 8),
-    9: Fraction(65897420, 1),
-    10: Fraction(1006370252, 1),
-    11: Fraction(15826101564, 1),
-    12: Fraction(764026992395, 3),
-    13: Fraction(4181931802638, 1),
-    14: Fraction(69831355743510, 1),
-    15: Fraction(1183454107887956, 1),
-    16: Fraction(324964362780876453, 16),
+    8: Fraction(18059031, 4),
+    9: Fraction(201010408, 3),
+    10: Fraction(5162283633, 5),
+    11: Fraction(16397040750, 1),
+    12: Fraction(266958797382, 1),
+    13: Fraction(4437596650548, 1),
+    14: Fraction(525549581866326, 7),
+    15: Fraction(6448284363491202, 5),
+    16: Fraction(179577198475709847, 8),
+    17: Fraction(395251648062268272, 1),
+    18: Fraction(21093662188820520521, 3),
+    19: Fraction(126225408651399082182, 1),
+    20: Fraction(4569217533196761997785, 2),
+    21: Fraction(291591287110968623857940, 7),
+    22: Fraction(8410722262379235048686604, 11),
+    23: Fraction(14120314204713719766888210, 1),
 }
 
 
