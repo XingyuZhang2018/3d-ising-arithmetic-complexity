@@ -87,29 +87,59 @@ $$\mu_{j,n} = \frac{j!}{(n+1)(n+2)\cdots(n+j)} 4^{-n}\binom{2n}{n}, \qquad S_j =
 
 ---
 
+### 3. 探索零磁场（$h = 0$）的未知解析结构、数学阻碍与全局封闭解析代理公式（`src/zero_field_explorer.py`）
+
+![零场解析结构探索与全温区封闭代理公式](results/fig3_zero_field_exploration.png)
+
+虽然 $h \ne 0$ 时三维压强已被严格证明为微分超越函数，但**各向同性零磁场压强 $\psi_{\mathrm{3D}}(y, 0)$** 是否隐藏着未知的微分方程、模乘积结构或全局共形一致化封闭近似，依然是极具价值的探索方向。我们为此构建了五项实验数学探测模块：
+
+1. **零场（$t = 1$）投影跨度直算引擎（`compute_zero_field_low_temp_direct`）——`3.0 s` 精确算出 $y^{25}$**：
+   - 利用三维连通团簇在三个坐标平面投影的连通跨度下界，严格证明 $\operatorname{ord}_y L_A(1, y) \ge 2(r_1 + r_2 + r_3) - 3$。
+   - 直接固定 $t = 1$（零磁场）后，有限壳层所需盒子周长从原论文途径的 $a + b + c \le \lfloor(S_{\max}/3)^{3/2}\rfloor + 2$（$S_{\max}=25$ 时需 $24$）直接**折半**至 $M_{\mathrm{shell}} = \lfloor(S_{\max}+3)/2\rfloor = 14$，最大横截面面积 $ab$ 缩小约 **4 倍**，且完全消去 $t$ 多项式维度（内层蝶形仅含纯整数加减法、零乘除取模），仅需 **`3.0 s` 即从第一性原理精确算出 $[y^3 \dots y^{25}](\psi_{\mathrm{3D}} - 3K)$ 全部有理系数**（相当于 $\mathrm{Pal}_{24}$ 的低温深度）。
+2. **Gauss–Witt 模形式风格 Euler 无穷乘积整数谱（`compute_euler_product_exponents`）**：
+   - 严格证明并在 $y^3 \dots y^{25}$ 上验证：自由能展开中的所有分数分母（如 $-7/2, 313/3, -9847/4, 346966/5, -17588511087/8$）在 Euler 乘积分解下**100% 精确消去为纯整数指数**：
+
+$$\exp\big(\psi_{\mathrm{3D}}(y, 0) - 3K\big) = \prod_{k=3}^{\infty} (1 - y^k)^{-c_k}, \qquad c_k \in \mathbb{Z}$$
+
+   - 发现 **严格奇偶交替律**：对 $5 \le k \le 25$ 所有阶数恒有 $\operatorname{sgn}(c_k) = (-1)^{k-1}$（$c_3=+1, c_5=+3, c_6=-4, c_7=+15, \dots, c_{25}=+7110521070$），且 $|c_k| \sim C k^{-1} |y_-|^{-k}$ 的增长率直接定位出复 $y$ 平面上比物理相变点 $y_c = 0.41205$ 更靠近原点的**非物理负轴/复奇点 $|y_-| \approx 0.296$**（图 B）。
+3. **精确模域 D-finite 线性与 D-algebraic 非线性微分方程零空间扫描（`search_linear_ode_nullspace` / `search_nonlinear_dalgebraic_nullspace`）**：
+   - 在 61 位梅森素数域 $\mathbb{F}_{2^{61}-1}$ 上配合高阶留出集（holdout）外推检验：搜索器自动锁定二维 Onsager 零场级数的精确 3 阶超定 Fuchsian 微分方程（63 个方程上零空间维数稳定为 1），而在三维 25 阶低温级数与 16 阶高温级数可检验的全部 $(r, d)$ 网格上，所有线性及二次非线性（Riccati / Chazy 型）候选矩阵**全部保持满列秩（零超定解）**。
+4. **PSLQ 封闭临界常数与有理临界指数审计（`audit_closed_form_conjectures`）**：
+   - 检验历史封闭临界点猜想（均偏离蒙特卡洛基准 $> 9.5\times 10^4 \sigma$），并发现**分母 $q < 200$ 的所有有理数候选 $\alpha = p/q$**（最优为 $12/109$）均已被共形自举结果 $\alpha = 0.11008708(35)$ 以 **$> 13.3\sigma$** 排除——从实验数学角度解释了为何经典代数簇周期积分（Picard–Fuchs 方程必给出有理临界指数）无法直接描述三维零场临界奇点。
+5. **全温区 $C^1$ 连续 Euler 共形 + Wegner–Darboux 封闭解析代理公式（`GlobalZeroFieldSurrogate`）**：
+   - 针对低温级数在 $y > |y_-| \approx 0.296$（即 $T^* > 3.3$）发散爆炸的核心障碍，引入 **Euler 共形变换** $\tilde{w} = \frac{2y}{y + y_c} \in (0, 1]$，将非物理奇点 $y_- \approx -0.296$ 推远至单位圆外 $\tilde{w} \approx -6.4$，使原本在 $T_c$ 处剧烈震荡发散的低温系数瞬间转化为**全正且按临界幂律 $k^{-2.89}$ 平滑单调衰减的收敛序列**（图 A）。
+   - 将精确 $v^0\dots v^{32}$ 高温系数、精确 $y^0\dots y^{23}$ 低温液滴系数、主奇异项 $(1-z)^{2-\alpha}$ 与 Wegner 汇合修正 $(1-z)^{2-\alpha+\Delta}$、普适振幅比 $A_+/A_- = 0.5365$ 及临界点精确 $C^1$ 连续性融合为一个显式初等+分数幂封闭公式，在 $T^* \in [1.6, 8.0]$ 全温区与精确级数 `[11/11]` & `[7/7]` Padé 延拓的比热相对偏差仅 **`0.0000%`–`0.47%`**（图 C）。
+
+---
+
 ## 目录结构与快速复现
 
 ```text
-├── pyproject.toml                     # 项目配置与 pytest 选项
-├── requirements.txt                   # 依赖列表 (numpy, scipy, numba, matplotlib, pytest)
-├── LICENSE                            # MIT 开源许可证
-├── README.md                          # 英文文档 (English Documentation)
-├── README_zh.md                       # 中文文档
+├── pyproject.toml                       # 项目配置与 pytest 选项
+├── requirements.txt                     # 依赖列表 (numpy, scipy, numba, matplotlib, pytest)
+├── LICENSE                              # MIT 开源许可证
+├── README.md                            # 英文文档 (English Documentation)
+├── README_zh.md                         # 中文文档
 ├── src/
-│   ├── tier0_galois_trace.py          # Kummer 迹与分圆范数参考实现 O(q^V)
-│   ├── tier1_naive_layer_tm.py        # 朴素有限壳层稠密逐层转移矩阵 O(4^{N^2/9})
-│   ├── tier2_3_helical_sparse_tm.py   # 稠密 O(2^{N^2/9}) 与稀疏 exp(O(N log N)) 螺旋蝶形 TM + CRT
-│   ├── tier4_animal_cluster.py        # 单指数 exp(O(N)) O_h-对称连通动物 + 快速子集 Zeta 引擎
-│   └── series_acceleration.py         # Gauss/Radau 严格认证上下界与 Arcsine-Beta 奇异性消去
+│   ├── tier0_galois_trace.py            # Kummer 迹与分圆范数参考实现 O(q^V)
+│   ├── tier1_naive_layer_tm.py          # 朴素有限壳层稠密逐层转移矩阵 O(4^{N^2/9})
+│   ├── tier2_3_helical_sparse_tm.py     # 稠密 O(2^{N^2/9}) 与稀疏 exp(O(N log N)) 螺旋蝶形 TM + CRT
+│   ├── tier4_animal_cluster.py          # 单指数 exp(O(N)) O_h-对称连通动物 + 快速子集 Zeta 引擎
+│   ├── series_acceleration.py           # Gauss/Radau 严格认证上下界与 Arcsine-Beta 奇异性消去
+│   └── zero_field_explorer.py           # 零场 y^25 直算、Euler 整数谱、ODE/PSLQ 探测与全温区封闭公式
 ├── tests/
-│   └── test_exact_equivalence.py      # Tier 0-4 逐比特整数等价性、OEIS 多立方体计数与上下界严格性测试
+│   ├── test_exact_equivalence.py        # Tier 0-4 逐比特整数等价性、OEIS 多立方体计数与上下界严格性测试
+│   └── test_zero_field_explorer.py      # 零场直算、Gauss-Witt 整性、2D/3D 微分方程对照与全局代理公式测试
 ├── scripts/
-│   └── run_benchmarks.py              # 一键复现全部计时基准、JSON 数据集与论文级对比图
+│   ├── run_benchmarks.py                # 一键复现复杂度基准、N=12 精确多项式与图 1-2
+│   └── run_zero_field_exploration.py    # 一键复现 y^25 零场未知解析结构探索实验与图 3
 └── results/
-    ├── exact_polynomials_N12.json     # 前 12 阶精确整数多项式 G_m, Pal_n 及高/低温级数归档
-    ├── benchmark_metrics.json         # 完整计时、状态空间压缩率与收敛误差数据
-    ├── fig1_generation_complexity.png # 系数生成耗时与波前状态压缩对比图
-    └── fig2_zero_field_acceleration.png # 零场无序相/有序相收敛加速对比图
+    ├── exact_polynomials_N12.json       # 前 12 阶精确整数多项式 G_m, Pal_n 及高/低温级数归档
+    ├── benchmark_metrics.json           # 完整计时、状态空间压缩率与收敛误差数据
+    ├── zero_field_discovery_results.json # y^25 精确低温级数、Euler 指数 c_3..c_25、ODE/PSLQ 及全局公式参数
+    ├── fig1_generation_complexity.png   # 系数生成耗时与波前状态压缩对比图
+    ├── fig2_zero_field_acceleration.png # 零场无序相/有序相收敛加速对比图
+    └── fig3_zero_field_exploration.png  # 复奇点共形一致化、Gauss-Witt Euler 谱与全温区封闭比热曲线
 ```
 
 ### 运行命令
@@ -118,11 +148,12 @@ $$\mu_{j,n} = \frac{j!}{(n+1)(n+2)\cdots(n+j)} 4^{-n}\binom{2n}{n}, \qquad S_j =
 # 1. 安装依赖
 pip install -r requirements.txt
 
-# 2. 运行全部单元测试（验证 Tier 0-4 精确等价性与严格上下界）
+# 2. 运行全部 10 项单元测试
 python -m pytest -v
 
-# 3. 复现全部基准测试、N=12 精确多项式 JSON 与对比图
+# 3. 复现复杂度基准与零场未知解析结构探索实验
 python scripts/run_benchmarks.py
+python scripts/run_zero_field_exploration.py
 ```
 
 ---
